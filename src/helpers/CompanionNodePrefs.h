@@ -5,6 +5,12 @@
 #include <helpers/CommonGpsPrefs.h>
 #include <helpers/DynamicConfigSerializer.h>
 
+// Build-time default for the buzzer mute flag (0 = buzzer on, 1 = muted).
+// Boards/envs can set -D BUZZER_DEFAULT_QUIET=1 to ship with the buzzer silenced.
+#ifndef BUZZER_DEFAULT_QUIET
+  #define BUZZER_DEFAULT_QUIET 0
+#endif
+
 #define TELEM_MODE_DENY            0
 #define TELEM_MODE_ALLOW_FLAGS     1     // use contact.flags
 #define TELEM_MODE_ALLOW_ALL       2
@@ -33,7 +39,7 @@ public:
   uint32_t ble_pin = 0;
   char ble_name[32] = {0};
   uint8_t  advert_loc_policy = 0;
-  uint8_t  buzzer_quiet = 0;
+  uint8_t  buzzer_quiet = BUZZER_DEFAULT_QUIET;
   uint8_t  vibe_quiet = 0;
   uint8_t  gps_enabled = 0;      // GPS enabled flag (0=disabled, 1=enabled)
   uint32_t gps_interval = 0;     // GPS read interval in seconds
@@ -226,7 +232,14 @@ private:
       def("defs_key", (void *) _parent->default_scope_key, sizeof(_parent->default_scope_key));
       def("pin", _parent->ble_pin);
       def("ble_name", _parent->ble_name, sizeof(_parent->ble_name));
+#if BUZZER_DEFAULT_QUIET
+      // Separate key so a "buzz_q":0 saved by earlier firmware is ignored (unknown
+      // keys are skipped on load) and the muted default takes effect after upgrade.
+      // Later on/off changes (triple-click, "set buzzer") persist under this key.
+      def("buzz_q_m", _parent->buzzer_quiet);
+#else
       def("buzz_q", _parent->buzzer_quiet);
+#endif
       def("vibe_q", _parent->vibe_quiet);
       def("auto_add", _parent->autoadd_config);    // bitmask for auto-add contacts config
       def("man_add", _parent->manual_add_contacts);

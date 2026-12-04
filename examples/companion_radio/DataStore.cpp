@@ -241,6 +241,9 @@ void DataStore::loadPrefsInt(const char *filename, NodePrefs& _prefs) {
 
     // migrate old fields
     _prefs.setRepeatEn(_prefs._client_repeat != 0);
+#if BUZZER_DEFAULT_QUIET
+    _prefs.buzzer_quiet = 1;  // don't carry an "on" state over from legacy prefs
+#endif
 
     file.close();
   }
